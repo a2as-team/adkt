@@ -1,0 +1,130 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: jessthebot/adkt
+    source: https://github.com/jessthebot/adkt
+    branch: main
+    commit: "3b82947d"
+    scope: [adkt/__init__.py, main.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:45:40Z'
+    url: https://a2as.org/certified/agents/jessthebot/adkt
+  signatures:
+    digest: sha256:aAlCVxBy2s87njLQWObar0w5SxAWfE9gCfpjhFSaC8A
+    key: ed25519:EV_cTxNToREyTPulyyDzf4hu5oufFw7pJOIJU6HKLyg
+    sig: ed25519:YennvV3gxWafyfcHel0rcVyp11idDr6lDmqnjTGIl59kkPm2Ph70w5q7EytYUfmaHA5RRhqVaL5U9_IxiGS0CQ
+
+agents:
+  agent.generat_client:
+    type: factory
+    models: [ollama/yasserrmd/Llama-4-Scout-17B-16E-Instruct]
+    tools: [lookup_order_status, send_telegram_message_tool]
+    params:
+      name: ollama_gemma_agent
+      instruction: ['You are Gemma, running locally via Ollama. You are assistent that doing conversation with user but also
+          can provide status of the order.']
+      function: generat_client
+
+models:
+  ollama/yasserrmd/Llama-4-Scout-17B-16E-Instruct:
+    type: function
+    agents: [agent.generat_client]
+    params:
+      wrapper: LiteLlm
+      model: ollama/yasserrmd/Llama-4-Scout-17B-16E-Instruct
+
+tools:
+  lookup_order_status:
+    type: function
+    agents: [agent.generat_client]
+    params:
+      description: |-
+        Fetches the current status of a customer's order using its ID.
+
+        Use this tool ONLY when a user explicitly asks for the status of
+        a specific order and provides the order ID. Do not use it for
+        general inquiries.
+
+        Args:
+            order_id: The unique identifier of the order to look up.
+
+        Returns:
+            A dictionary containing the order status.
+            Possible statuses: 'shipped', 'processing', 'pending', 'error'.
+            Example success: {'status': 'shipped', 'tracking_number': '1Z9...'}
+            Example error: {'status': 'error', 'error_message': 'Order ID not found.'}
+  send_telegram_message_tool:
+    type: function
+    agents: [agent.generat_client]
+
+imports:
+  Any: typing.Any
+  Application: telegram.ext.Application
+  ApplicationBuilder: telegram.ext.ApplicationBuilder
+  asyncio: asyncio
+  Bot: telegram.Bot
+  Callable: typing.Callable
+  CommandHandler: telegram.ext.CommandHandler
+  ContextTypes: telegram.ext.ContextTypes
+  Dict: typing.Dict
+  filters: telegram.ext.filters
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  List: typing.List
+  LiteLlm: google.adk.models.lite_llm.LiteLlm
+  LlmAgent: google.adk.agents.LlmAgent
+  load_dotenv: dotenv.load_dotenv
+  MessageHandler: telegram.ext.MessageHandler
+  os: os
+  Runner: google.adk.runners.Runner
+  Session: google.adk.sessions.Session
+  start_agent_bot: adkt.start_agent_bot
+  types: google.genai.types
+  Update: telegram.Update
+
+functions:
+  __init__:
+    type: sync
+    module: adkt
+    args: [self, generate_agent_fn, application, restricted_chat_ids, app_name, debug]
+  _create_send_message_tool:
+    type: sync
+    module: adkt
+    args: [self, chat_id]
+    params:
+      returns: Callable
+  generat_client:
+    type: sync
+    module: main
+    args: [send_telegram_message_tool, user_id]
+  get_chat_id:
+    type: async
+    module: adkt
+    args: [update, context]
+  lookup_order_status:
+    type: sync
+    module: main
+    args: [order_id]
+    params:
+      returns: dict
+  message:
+    type: async
+    module: adkt
+    args: [self, update, context]
+  send_telegram_message:
+    type: async
+    module: adkt
+    args: [message_text]
+    params:
+      returns: str
+  start_agent_bot:
+    type: sync
+    module: adkt
+
+variables:
+  TELEGRAM_TOKEN:
+    type: env
+    params:
+      caller: [os.environ.get]
+      path: [main]
